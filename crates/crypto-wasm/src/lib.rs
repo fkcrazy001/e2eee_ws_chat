@@ -1,6 +1,6 @@
 use chacha20poly1305::{
-    aead::{Aead, Payload},
     KeyInit, XChaCha20Poly1305, XNonce,
+    aead::{Aead, Payload},
 };
 use hkdf::Hkdf;
 use sha2::Sha256;
@@ -108,8 +108,8 @@ pub fn aead_encrypt(
     if nonce.len() != 24 {
         return Err(JsValue::from_str("xchacha20 nonce len must be 24"));
     }
-    let cipher = XChaCha20Poly1305::new_from_slice(key)
-        .map_err(|_| JsValue::from_str("bad key"))?;
+    let cipher =
+        XChaCha20Poly1305::new_from_slice(key).map_err(|_| JsValue::from_str("bad key"))?;
     let nonce = XNonce::from_slice(nonce);
     cipher
         .encrypt(
@@ -136,8 +136,8 @@ pub fn aead_decrypt(
     if nonce.len() != 24 {
         return Err(JsValue::from_str("xchacha20 nonce len must be 24"));
     }
-    let cipher = XChaCha20Poly1305::new_from_slice(key)
-        .map_err(|_| JsValue::from_str("bad key"))?;
+    let cipher =
+        XChaCha20Poly1305::new_from_slice(key).map_err(|_| JsValue::from_str("bad key"))?;
     let nonce = XNonce::from_slice(nonce);
     cipher
         .decrypt(
@@ -149,4 +149,3 @@ pub fn aead_decrypt(
         )
         .map_err(|_| JsValue::from_str("decrypt failed"))
 }
-

@@ -5,20 +5,20 @@ use std::{
     sync::Arc,
 };
 
-use anyhow::{anyhow, Context, Result};
+use anyhow::{Context, Result, anyhow};
 use axum::{
+    Router,
     extract::{
-        ws::{Message, WebSocket, WebSocketUpgrade},
         State,
+        ws::{Message, WebSocket, WebSocketUpgrade},
     },
     response::IntoResponse,
     routing::get,
-    Router,
 };
 use futures::{sink::SinkExt, stream::StreamExt};
 use lru::LruCache;
 use serde::{Deserialize, Serialize};
-use tokio::sync::{mpsc, Mutex};
+use tokio::sync::{Mutex, mpsc};
 use tower_http::{services::ServeDir, trace::TraceLayer};
 use tracing::{info, warn};
 
@@ -85,17 +85,32 @@ enum ClientMsg {
     },
 
     // 离线拉取：拉 seq > since_seq 的密文历史
-    Pull { room: String, since_seq: u64 },
+    Pull {
+        room: String,
+        since_seq: u64,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 enum ServerMsg {
-    Welcome { room: String, client_id: String },
-    Host { client_id: String },
-    Peers { peers: Vec<PeerInfo> },
-    PeerJoin { client_id: String, pubkey_b64: String },
-    PeerLeave { client_id: String },
+    Welcome {
+        room: String,
+        client_id: String,
+    },
+    Host {
+        client_id: String,
+    },
+    Peers {
+        peers: Vec<PeerInfo>,
+    },
+    PeerJoin {
+        client_id: String,
+        pubkey_b64: String,
+    },
+    PeerLeave {
+        client_id: String,
+    },
     KeyOffer {
         room: String,
         to: String,
@@ -104,8 +119,12 @@ enum ServerMsg {
         ciphertext_b64: String,
     },
     Msg(StoredMsg),
-    History { messages: Vec<StoredMsg> },
-    Error { message: String },
+    History {
+        messages: Vec<StoredMsg>,
+    },
+    Error {
+        message: String,
+    },
 }
 
 #[tokio::main]
@@ -219,7 +238,12 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
             client_id: client_id.clone(),
         },
     );
-    let _ = send_server_msg(&out_tx, &ServerMsg::Peers { peers: peers_snapshot });
+    let _ = send_server_msg(
+        &out_tx,
+        &ServerMsg::Peers {
+            peers: peers_snapshot,
+        },
+    );
     let _ = send_server_msg(&out_tx, &ServerMsg::Host { client_id: host_id });
 
     // 4) 广播 peer_join
@@ -274,11 +298,16 @@ async fn handle_socket(state: AppState, socket: WebSocket) {
 
     // 6) 断开：从 room 移除
     disconnect(&state, &room_id, &client_id).await;
-    let _ = send_task.abort();
+    send_task.abort();
     info!(%room_id, %client_id, "client disconnected");
 }
 
-async fn handle_client_msg(state: &AppState, room_id: &str, client_id: &str, msg: ClientMsg) -> Result<()> {
+async fn handle_client_msg(
+    state: &AppState,
+    room_id: &str,
+    client_id: &str,
+    msg: ClientMsg,
+) -> Result<()> {
     match msg {
         ClientMsg::Hello { .. } => Err(anyhow!("重复 hello"))?,
 
@@ -411,10 +440,8 @@ async fn disconnect(state: &AppState, room_id: &str, client_id: &str) {
     )
     .await;
 
-    if need_broadcast_host {
-        if let Some(host) = new_host {
-            broadcast_to_room(state, room_id, None, &ServerMsg::Host { client_id: host }).await;
-        }
+    if need_broadcast_host && let Some(host) = new_host {
+        broadcast_to_room(state, room_id, None, &ServerMsg::Host { client_id: host }).await;
     }
 }
 
@@ -438,7 +465,8 @@ async fn broadcast_to_room(state: &AppState, room_id: &str, except: Option<&str>
 
 fn send_server_msg(tx: &mpsc::UnboundedSender<Message>, msg: &ServerMsg) -> Result<()> {
     let s = serde_json::to_string(msg)?;
-    tx.send(Message::Text(s)).map_err(|_| anyhow!("send failed"))
+    tx.send(Message::Text(s))
+        .map_err(|_| anyhow!("send failed"))
 }
 
 fn ensure_same_room(current: &str, got: &str) -> Result<()> {
