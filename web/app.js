@@ -67,6 +67,30 @@ function setUI() {
   $("lastSeq").textContent = String(lastSeq);
 }
 
+function defaultWsUrl() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${location.host}/ws`;
+}
+
+function resolveWsUrl() {
+  const qs = new URLSearchParams(location.search);
+  const wsParam = (qs.get("ws") || "").trim();
+  if (!wsParam) return defaultWsUrl();
+
+  // 支持：?ws=wss://example.com/ws
+  if (wsParam.startsWith("ws://") || wsParam.startsWith("wss://")) return wsParam;
+
+  // 支持：?ws=/ws 或 ?ws=ws
+  if (wsParam.startsWith("/")) {
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    return `${proto}://${location.host}${wsParam}`;
+  }
+
+  // 兜底：当成路径拼到当前站点
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${location.host}/${wsParam}`;
+}
+
 function isHost() {
   return hostId && hostId === clientId;
 }
@@ -158,6 +182,7 @@ function handleServerMsg(obj) {
           roomKey = new Uint8Array(random_bytes(32));
           log("[e2ee] 我是 host，已生成 room_key（join 时补生成）");
         }
+        log(`[e2ee] 我是 host，向 ${obj.client_id} 分发 room_key（密文）`);
         offerRoomKeyTo(obj.client_id).catch((e) =>
           log(`[err] offer_room_key failed: ${e}`),
         );
@@ -283,9 +308,10 @@ async function connect() {
   setUI();
   log(`[client] room=${roomId} client_id=${clientId}`);
 
-  ws = new WebSocket(`ws://${location.host}/ws`);
+  const wsUrl = resolveWsUrl();
+  ws = new WebSocket(wsUrl);
   ws.onopen = () => {
-    log("[ws] connected");
+    log(`[ws] connected url=${wsUrl}`);
     sendJson({
       type: "hello",
       room: roomId,
@@ -351,4 +377,3 @@ $("msgInput").addEventListener("keydown", (e) => {
 
 setUI();
 log("提示：先执行 wasm-pack build 生成 web/pkg，再 cargo run 启动 server。");
-

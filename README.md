@@ -46,6 +46,17 @@ cargo run -p server
 3. 群聊消息使用 `room_key` 加密，服务端看不到明文
 4. 支持 `PULL` 拉取离线历史（服务端只缓存密文）
 
+## GitHub Actions / Pages
+
+仓库已包含：
+
+- `CI`：push / PR 自动执行 `rustfmt`、`clippy`、`cargo test`，并构建 WASM + server。
+- `Deploy GitHub Pages`：push 到 `main/master` 时自动构建 WASM，并把 `web/` 发布到 GitHub Pages。
+
+注意：GitHub Pages 只能托管静态页面，**不会运行 axum 服务端**。如果你把服务端部署在别处，可以在 Pages URL 后追加参数指定 WebSocket 地址，例如：
+
+- `?ws=wss://your-domain/ws`
+
 ## 协议与数据流（简化但可讲清）
 
 ### 端到端加密（群聊简化版）
@@ -77,4 +88,3 @@ e2ee_ws_axum_demo/
 - host 如果离线，服务端会重新指定 host，但新 host 并不知道旧 `room_key`（需要 rekey/密钥迁移机制，demo 不做）
 - demo 为了方便演示“离线拉取后可解密”，把 `room_key` 暂存到了 `sessionStorage`（真实产品不要这样）
 - 未做身份认证、签名、重放防护、成员变更 rekey、双棘轮等
-
