@@ -1,0 +1,15 @@
+[package]
+name = "crypto-wasm"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+chacha20poly1305 = "0.10"
+getrandom = { version = "0.2", features = ["js"] }
+hkdf = "0.12"
+sha2 = "0.10"
+wasm-bindgen = "0.2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }

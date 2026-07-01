@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>E2EE WebSocket Chat (Rust + axum + WASM)</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="wrap">
+      <h1>E2EE WebSocket Chat Demo</h1>
+
+      <section class="card">
+        <div class="row">
+          <label>Room</label>
+          <input id="room" value="demo" />
+          <button id="connect">连接</button>
+          <button id="disconnect">断开</button>
+        </div>
+        <div class="row small">
+          <div>client_id: <code id="clientId">-</code></div>
+          <div>host: <code id="hostId">-</code></div>
+          <div>room_key: <code id="roomKeyState">未就绪</code></div>
+          <div>last_seq: <code id="lastSeq">0</code></div>
+        </div>
+        <div class="row small">
+          <div>说明：服务端只转发/缓存<strong>密文</strong>，看不到明文。</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <input id="msgInput" placeholder="输入消息（会在本地 WASM 加密）" />
+          <button id="send">发送</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row">
+          <div class="log-title">消息</div>
+          <button id="pull">拉取离线历史</button>
+        </div>
+        <pre id="log" class="log"></pre>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
+

@@ -1,0 +1,8 @@
+/target
+**/target
+
+# wasm-pack 输出（我们会把它定向到 web/pkg）
+web/pkg
+
+.DS_Store
+
